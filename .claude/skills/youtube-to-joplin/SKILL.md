@@ -54,7 +54,17 @@ Publiée le <date de publication>
    chercher à contourner ce délai : l'outil n'a pas vocation à traiter des vidéos
    en masse ni rapidement.
    Options : `--whisper-model <nom>` (défaut `large-v3-turbo`), `--no-whisper`,
-   `--min-interval <secondes>` (défaut 61).
+   `--min-interval <secondes>` (défaut 61), `--no-browser`.
+   **Vérification anti-bot** : si YouTube répond « Sign in to confirm you're not
+   a bot », le script renvoie une erreur avec `"bot_check": true`, sans tenter
+   le repli Whisper, et ouvre la vidéo dans le navigateur par défaut de
+   l'utilisateur (`"browser_opened": true`), pour qu'il puisse répondre à la
+   vérification si YouTube en affiche une. **Arrêter alors immédiatement** :
+   ne plus appeler `get_transcript.py` du tout pendant cette session, même pour
+   réessayer (chaque requête prolonge le blocage). Ne pas répondre soi-même à la
+   vérification. Dire à l'utilisateur que la page est ouverte (ou lui donner
+   l'URL si `browser_opened` vaut `false`), qu'il peut y répondre, et qu'il faut
+   ensuite attendre quelques heures avant de relancer le skill.
    **Directs** : sans sous-titres, un direct en cours, programmé ou tout juste
    terminé (`post_live`) ne peut pas être transcrit. Le script renvoie alors une
    erreur avec un champ `live_status` : dire à l'utilisateur de patienter
@@ -181,12 +191,24 @@ ou des retours à la ligne, ou dans un fichier texte qu'il désigne) :
      relancer après la diffusion ;
    - **autre erreur** (vidéo privée/supprimée, transcription impossible,
      échec Joplin…) : noter le message d'erreur, sans inventer de contenu.
+
+   **Seule exception : la vérification anti-bot** (erreur avec
+   `"bot_check": true`). Elle concerne l'adresse IP, pas la vidéo : les
+   suivantes échoueraient toutes et prolongeraient le blocage. **Arrêter la
+   série sur-le-champ**, sans tenter les vidéos restantes, et passer
+   directement au rapport final. Y indiquer que le script a ouvert la vidéo
+   dans le navigateur pour que l'utilisateur puisse répondre à la vérification,
+   à quelle vidéo la série s'est arrêtée, et donner la commande prête à coller
+   pour relancer le skill plus tard (au moins quelques heures) sur la vidéo
+   bloquée et toutes celles qui n'ont pas été tentées.
+
    Noter aussi les points d'attention sur les notes créées : transcription
    Whisper (plus lente, possiblement moins fiable), noms propres incertains
    faute de description, contenu partiel, etc.
 4. Donner un court point d'avancement après chaque vidéo
    (ex. `3/8 — « Titre » : note créée`).
-5. **Rapport final**, une fois toutes les vidéos traitées :
+5. **Rapport final**, une fois toutes les vidéos traitées (ou dès l'arrêt sur
+   une vérification anti-bot) :
    - bilan chiffré : notes créées / ignorées (doublons) / en échec ;
    - liste des notes créées (titre + carnet) ;
    - **problèmes rencontrés** : pour chaque vidéo non traitée ou à vérifier,

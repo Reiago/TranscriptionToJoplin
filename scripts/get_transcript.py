@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import time
+import webbrowser
 from pathlib import Path
 
 import yt_dlp
@@ -66,6 +67,24 @@ class LiveStreamPending(RuntimeError):
             "rediffusion), puis relancez la commande."
         )
         self.live_status = live_status
+
+
+def is_bot_check(message: str) -> bool:
+    """Vrai si YouTube exige une verification anti-bot ("Sign in to confirm you're not a bot")."""
+    text = message.lower().replace("’", "'")
+    return "confirm you're not a bot" in text or "confirm that you're not a bot" in text
+
+
+class BotCheckRequired(RuntimeError):
+    """YouTube exige une verification anti-bot : inutile d'insister, il faut s'arreter."""
+
+    def __init__(self, detail: str):
+        super().__init__(
+            "YouTube demande une verification anti-bot (\"Sign in to confirm you're not "
+            "a bot\") : l'adresse IP est signalee. Arretez les requetes, repondez a la "
+            "verification dans le navigateur si elle s'affiche, puis relancez plus tard. "
+            f"Detail : {detail}"
+        )
 
 
 def pick_ytdlp_track(tracks: dict, langs):
@@ -213,6 +232,9 @@ def get_transcript(url: str, langs, whisper_model: str | None):
     try:
         transcript, source = fetch_subtitles(url, info, langs)
     except RuntimeError as exc:
+        if is_bot_check(str(exc)):
+            # le repli Whisper telechargerait l'audio et buterait sur la meme verification
+            raise BotCheckRequired(str(exc)) from exc
         if not whisper_model:
             raise
         if info["live_status"] in LIVE_WAIT_MESSAGES:
@@ -263,6 +285,12 @@ def main():
         help="Delai minimal en secondes entre deux executions, pour ne pas etre bloque "
         "par YouTube (defaut: 61, 0 pour desactiver)",
     )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Ne pas ouvrir la video dans le navigateur quand YouTube demande une "
+        "verification anti-bot",
+    )
     args = parser.parse_args()
     langs = [lang.strip() for lang in args.langs.split(",") if lang.strip()]
 
@@ -270,9 +298,20 @@ def main():
     try:
         result = get_transcript(args.url, langs, None if args.no_whisper else args.whisper_model)
     except Exception as exc:  # noqa: BLE001 - on veut renvoyer toute erreur a l'appelant
+        if not isinstance(exc, BotCheckRequired) and is_bot_check(str(exc)):
+            exc = BotCheckRequired(str(exc))
         error = {"error": str(exc)}
         if isinstance(exc, LiveStreamPending):
             error["live_status"] = exc.live_status
+        if isinstance(exc, BotCheckRequired):
+            error["bot_check"] = True
+            opened = False
+            if not args.no_browser:
+                try:
+                    opened = webbrowser.open(args.url)
+                except Exception:  # noqa: BLE001 - pas de navigateur : on le signale simplement
+                    opened = False
+            error["browser_opened"] = bool(opened)
         print(json.dumps(error, ensure_ascii=False), file=sys.stderr)
         sys.exit(1)
 
