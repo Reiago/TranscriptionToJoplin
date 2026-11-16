@@ -81,12 +81,18 @@ def find_notes(text: str) -> list[dict]:
     token = get_token()
     base_url = get_base_url()
 
+    # Joplin lit un '-' en tete de terme comme une exclusion ("-abc" = sans "abc") :
+    # pour un id YouTube comme '-2ru36qCCvA', la recherche ne renverrait jamais rien.
+    # On cherche donc sans les tirets de tete ; la verification exacte ci-dessous
+    # utilise toujours le texte complet.
+    query_text = text.lstrip("-") or text
+
     matches = []
     page = 1
     while True:
         resp = requests.get(
             f"{base_url}/search",
-            params={"token": token, "query": f'"{text}"', "fields": "id,title,body", "page": page},
+            params={"token": token, "query": f'"{query_text}"', "fields": "id,title,body", "page": page},
             timeout=15,
         )
         resp.raise_for_status()
