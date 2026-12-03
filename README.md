@@ -22,6 +22,21 @@ pip install -r requirements.txt
 Joplin Desktop doit rester ouvert pour que l'API locale (`localhost:41184`) soit
 disponible.
 
+## Installer le skill pour toutes les sessions
+
+Le skill `youtube-to-joplin` vit dans `skills/youtube-to-joplin`. Pour qu'il soit
+disponible dans Claude Code quel que soit le dossier ouvert, le relier au dossier
+de skills utilisateur (PowerShell) :
+
+```powershell
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\youtube-to-joplin" -Target "$PWD\skills\youtube-to-joplin"
+```
+
+Le skill appelle les scripts par leur chemin absolu (noté `<REPO>` dans
+`SKILL.md`) : si le depot est clone ailleurs que dans `E:/Github/TranscriptionToJoplin`,
+corriger ce chemin en tete de `SKILL.md`. Les scripts lisent le `.env` du depot,
+d'ou qu'ils soient lances.
+
 ## Utilisation
 
 Dans une session Claude Code, donner simplement un lien YouTube et demander un

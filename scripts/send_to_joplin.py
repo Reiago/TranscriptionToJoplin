@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 if os.name == "nt" and not sys.flags.utf8_mode:
     # Sans le mode UTF-8, Windows decode argv avec la codepage console et
@@ -159,7 +160,7 @@ def attach_dash_values(argv: list[str]) -> list[str]:
 
 
 def main():
-    load_dotenv()
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
     parser = argparse.ArgumentParser(description="Cree une note dans Joplin via l'API Web Clipper.")
     parser.add_argument("--check", action="store_true", help="Verifie juste la connexion a Joplin")

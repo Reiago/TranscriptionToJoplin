@@ -388,7 +388,7 @@ def clean_note(note_id: str, dry_run: bool, keep_footer: bool) -> dict:
 
 
 def main():
-    load_dotenv()
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
     parser = argparse.ArgumentParser(
         description="Rend lisible une note Joplin importee depuis un mail HTML "

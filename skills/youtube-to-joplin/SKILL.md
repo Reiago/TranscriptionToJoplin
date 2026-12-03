@@ -5,6 +5,12 @@ description: Transcrit une ou plusieurs vidéos YouTube et envoie un résumé/sy
 
 # YouTube -> Résumé -> Joplin
 
+**Emplacement** : ce skill est installé pour toutes les sessions Claude Code,
+mais ses scripts, son `.env` et son `requirements.txt` restent dans le dépôt
+TranscriptionToJoplin, noté `<REPO>` ci-dessous : `E:/Github/TranscriptionToJoplin`
+sur cette machine. Toujours appeler les scripts par ce chemin absolu, quel que
+soit le dossier de la session.
+
 Objectif : à partir d'un lien YouTube, récupérer la transcription, en écrire un
 résumé/synthèse, et créer une note dans Joplin avec ce format de corps :
 
@@ -20,22 +26,22 @@ Publiée le <date de publication>
 ## Étapes
 
 1. **Vérifier la config Joplin**
-   - S'assurer qu'un fichier `.env` existe à la racine (sinon le créer à partir de
+   - S'assurer qu'un fichier `.env` existe à la racine de `<REPO>` (sinon le créer à partir de
      `.env.example` et demander à l'utilisateur son `JOPLIN_TOKEN`, visible dans
      Joplin Desktop > Options > Web Clipper, après avoir activé le service).
-   - Tester la connexion : `python scripts/send_to_joplin.py --check`
+   - Tester la connexion : `python "<REPO>/scripts/send_to_joplin.py" --check`
    - Si ça échoue, dire à l'utilisateur d'ouvrir Joplin Desktop et d'activer le
      « Web Clipper Service » (Options > Web Clipper > Activer), puis réessayer.
    - Vérifier que la vidéo n'a pas déjà une note, en cherchant son id YouTube
      (le paramètre `v=` de l'URL, ou la fin d'une URL `youtu.be/<id>`) :
-     `python scripts/send_to_joplin.py --find <id_video>`
+     `python "<REPO>/scripts/send_to_joplin.py" --find <id_video>`
      Si `matches` n'est pas vide, ne pas recréer la note : le signaler et
      demander à l'utilisateur s'il veut la remplacer (`--update`) ou en créer
      une seconde.
 
 2. **Récupérer la transcription**
    ```
-   python scripts/get_transcript.py "<URL_YOUTUBE>"
+   python "<REPO>/scripts/get_transcript.py" "<URL_YOUTUBE>"
    ```
    Retourne un JSON `{id, title, url, channel, upload_date, description,
    chapters, subtitle_source, transcript}` sur stdout (`upload_date` : date de
@@ -139,7 +145,7 @@ Publiée le <date de publication>
 
 5. **Créer la note dans Joplin**
    ```
-   python scripts/send_to_joplin.py --title "<title>" --body-file <fichier_temp>
+   python "<REPO>/scripts/send_to_joplin.py" --title "<title>" --body-file <fichier_temp>
    ```
    Par défaut la note est créée dans le carnet `YT-Transcript` (via
    `JOPLIN_NOTEBOOK` dans `.env`), qui est créé automatiquement s'il n'existe
@@ -219,11 +225,11 @@ ou des retours à la ligne, ou dans un fichier texte qu'il désigne) :
 ## Notes
 
 - Pour modifier une note déjà créée (ex. ajout d'une section), utiliser
-  `python scripts/send_to_joplin.py --update <note_id> --body-file <fichier>`
+  `python "<REPO>/scripts/send_to_joplin.py" --update <note_id> --body-file <fichier>`
   (l'id est renvoyé à la création ; `--title` et `--notebook` sont optionnels
   et ne modifient que ce qui est fourni).
-- `python scripts/send_to_joplin.py --find <texte>` liste les notes (id +
+- `python "<REPO>/scripts/send_to_joplin.py" --find <texte>` liste les notes (id +
   titre) dont le titre ou le corps contient ce texte.
 - Les scripts n'appellent aucune IA : la rédaction du résumé (étape 3) est faite
   par Claude directement, pas par un script externe.
-- Dépendances Python : voir `requirements.txt` (`pip install -r requirements.txt`).
+- Dépendances Python : voir `<REPO>/requirements.txt` (`pip install -r "<REPO>/requirements.txt"`).
